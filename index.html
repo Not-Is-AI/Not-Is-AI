@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat IA Groq</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #121212; color: #f1f1f1; display: flex; flex-direction: column; height: 100vh; }
+    header { background: #9333ea; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { font-size: 1.3rem; }
+    .controls { display: flex; gap: 10px; align-items: center; }
+    select, button { padding: 8px 12px; border-radius: 6px; border: none; font-size: 0.95rem; cursor: pointer; }
+    select { background: #1e1e1e; color: #fff; }
+    #settings-btn { background: rgba(0,0,0,0.25); color: #fff; font-size: 1.1rem; }
+    #key-bar { display: flex; background: #1e1e1e; padding: 10px 20px; gap: 10px; border-bottom: 1px solid #333; }
+    #key-bar.hidden { display: none; }
+    #key-input { flex: 1; padding: 8px 12px; border-radius: 6px; border: 1px solid #444; background: #121212; color: #fff; }
+    #save-key { background: #9333ea; color: #fff; font-weight: bold; }
+    #chat-container { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+    .message { max-width: 80%; padding: 12px 16px; border-radius: 12px; line-height: 1.45; white-space: pre-wrap; }
+    .user { background: #9333ea; color: #fff; align-self: flex-end; }
+    .ai { background: #262626; color: #f1f1f1; align-self: flex-start; border: 1px solid #333; }
+    .error { background: #450a0a; color: #fca5a5; align-self: flex-start; border: 1px solid #991b1b; }
+    #message-form { display: flex; gap: 10px; padding: 14px 20px; background: #1a1a1a; border-top: 1px solid #333; }
+    #message-input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #444; background: #121212; color: #fff; font-size: 1rem; }
+    #message-form button { background: #9333ea; color: #fff; font-weight: bold; padding: 0 20px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Chat IA Groq</h1>
+    <div class="controls">
+      <select id="model-select">
+        <option value="openai/gpt-oss-120b">GPT OSS 120B</option>
+        <option value="openai/gpt-oss-20b">GPT OSS 20B</option>
+      </select>
+      <button id="settings-btn" type="button" title="Configurações">⚙️</button>
+    </div>
+  </header>
+
+  <div id="key-bar">
+    <input id="key-input" type="password" placeholder="Cole aqui a sua chave da API Groq (gsk_...)">
+    <button id="save-key" type="button">Guardar Chave</button>
+  </div>
+
+  <main id="chat-container"></main>
+
+  <form id="message-form" autocomplete="off">
+    <input type="text" id="message-input" placeholder="Digite a sua mensagem..." required>
+    <button type="submit">Enviar</button>
+  </form>
+
+  <script>
+    let apiKey = '';
+    const messages = [];
+    const chatContainer = document.getElementById('chat-container');
+    const keyBar = document.getElementById('key-bar');
+    const keyInput = document.getElementById('key-input');
+
+    document.getElementById('settings-btn').addEventListener('click', () => {
+      keyBar.classList.toggle('hidden');
+    });
+
+    document.getElementById('save-key').addEventListener('click', () => {
+      apiKey = keyInput.value.trim();
+      if (apiKey) {
+        keyBar.classList.add('hidden');
+        addBubble('Chave guardada! Já pode escrever a sua mensagem.', 'ai');
+      }
+    });
+
+    function addBubble(text, type) {
+      const div = document.createElement('div');
+      div.className = 'message ' + type;
+      div.textContent = text;
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    document.getElementById('message-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!apiKey) {
+        keyBar.classList.remove('hidden');
+        addBubble('Cole a sua chave Groq (gsk_...) na barra acima primeiro.', 'error');
+        return;
+      }
+      const input = document.getElementById('message-input');
+      const userText = input.value.trim();
+      if (!userText) return;
+
+      addBubble(userText, 'user');
+      messages.push({ role: 'user', content: userText });
+      input.value = '';
+
+      try {
+        const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + apiKey
+          },
+          body: JSON.stringify({
+            model: document.getElementById('model-select').value,
+            messages: messages
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'Erro na API');
+        const reply = data.choices[0].message.content.trim();
+        messages.push({ role: 'assistant', content: reply });
+        addBubble(reply, 'ai');
+      } catch (err) {
+        addBubble('Erro: ' + err.message, 'error');
+      }
+    });
+  </script>
+</body>
+</html>
+
+
