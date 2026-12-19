@@ -52,11 +52,16 @@
   </form>
 
   <script>
-    let apiKey = '';
+       let apiKey = localStorage.getItem('groq_api_key') || '';
     const messages = [];
     const chatContainer = document.getElementById('chat-container');
     const keyBar = document.getElementById('key-bar');
     const keyInput = document.getElementById('key-input');
+
+    if (apiKey) {
+      keyInput.value = apiKey;
+      keyBar.classList.add('hidden');
+    }
 
     document.getElementById('settings-btn').addEventListener('click', () => {
       keyBar.classList.toggle('hidden');
@@ -65,10 +70,12 @@
     document.getElementById('save-key').addEventListener('click', () => {
       apiKey = keyInput.value.trim();
       if (apiKey) {
+        localStorage.setItem('groq_api_key', apiKey);
         keyBar.classList.add('hidden');
-        addBubble('Chave guardada! Já pode escrever a sua mensagem.', 'ai');
+        addBubble('Chave guardada neste navegador!', 'ai');
       }
     });
+
 
     function addBubble(text, type) {
       const div = document.createElement('div');
